@@ -202,4 +202,48 @@ class PrestacaoServiceTest {
         valor("512", v.sobra());
         assertFalse(linha(v, "Adulto 3").lancado());
     }
+
+    // ------------------------------------------------------------ pequenos pontos da revisão
+
+    @Test
+    void escolhaDeQuemJaFoiLancadoNaoMuda() {
+        relogio.para(LocalDate.of(2027, 12, 28));
+        Long a2 = pessoa("Adulto 2").getId();
+        prestacao.lancar(a2);
+        RegraException e = assertThrows(RegraException.class, () -> prestacao.definirEscolha(a2, OpcaoSobra.DEVOLVER));
+        assertEquals("A parte de Adulto 2 já foi lançada: a escolha não muda mais.", e.getMessage());
+    }
+
+    @Test
+    void dependenteInativoComGuardadoContaNaFamilia() {
+        relogio.para(LocalDate.of(2027, 11, 30));
+        Long adolescente = pessoa("Adolescente").getId();
+        lancamentos.registrar(new DadosLancamento(TipoLancamento.DEPOSITO, adolescente, new BigDecimal("506"),
+                LocalDate.of(2027, 11, 30), null, null, null));
+        desistencias.confirmar(adolescente, new BigDecimal("6"), LocalDate.of(2027, 11, 30)); // fica com 500
+        relogio.para(LocalDate.of(2027, 12, 22));
+        Long a1 = pessoa("Adulto 1").getId();
+        BigDecimal parteDoAdolescente = linha(prestacao.visao(), "Adolescente").parte();
+        assertTrue(parteDoAdolescente.signum() > 0);
+        valor(parteDoAdolescente.toPlainString(), prestacao.daFamilia(a1).parte());
+        prestacao.escolherPelaFamilia(a1, OpcaoSobra.DEVOLVER);
+        assertEquals(OpcaoSobra.DEVOLVER, escolhas.findById(adolescente).orElseThrow().getOpcao());
+    }
+
+    @Test
+    void csvNaoViraFormulaNoExcel() {
+        relogio.para(LocalDate.of(2027, 11, 30));
+        Pessoa esperta = pessoaService.criar(new com.natal.caixinha.pessoa.DadosPessoa("=SOMA(A1)", "", BigDecimal.ONE,
+                null, LocalDate.of(2027, 11, 30), true, null));
+        lancamentos.registrar(new DadosLancamento(TipoLancamento.DEPOSITO, esperta.getId(), new BigDecimal("100"),
+                LocalDate.of(2027, 11, 30), null, null, null));
+        relogio.para(LocalDate.of(2027, 12, 28));
+        String csv = prestacao.csvCreditos();
+        assertTrue(csv.contains("\n'=SOMA(A1);"), csv);
+    }
+
+    @Autowired
+    com.natal.caixinha.desistencia.DesistenciaService desistencias;
+    @Autowired
+    com.natal.caixinha.pessoa.PessoaService pessoaService;
 }

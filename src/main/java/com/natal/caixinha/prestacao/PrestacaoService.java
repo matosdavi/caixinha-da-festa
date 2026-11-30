@@ -164,10 +164,14 @@ public class PrestacaoService {
     /** O organizador muda a escolha de alguém (por exemplo, quem não participa no ano seguinte → devolver). */
     @Transactional
     public void definirEscolha(Long pessoaId, OpcaoSobra opcao) {
-        if (!visao().disponivel()) {
+        Visao v = visao();
+        if (!v.disponivel()) {
             throw new RegraException("A prestação de contas abre depois da festa.");
         }
-        pessoaService.buscar(pessoaId);
+        Pessoa p = pessoaService.buscar(pessoaId);
+        if (v.linhas().stream().anyMatch(l -> l.pessoa().getId().equals(pessoaId) && l.lancado())) {
+            throw new RegraException("A parte de " + p.getNome() + " já foi lançada: a escolha não muda mais.");
+        }
         gravar(pessoaId, opcao);
     }
 
@@ -199,17 +203,27 @@ public class PrestacaoService {
         StringBuilder csv = new StringBuilder("Nome;Valor\n");
         for (Linha l : visao().linhas()) {
             if (l.efetiva() == OpcaoSobra.CREDITO && l.parte().signum() > 0) {
-                csv.append(l.pessoa().getNome().replace(";", ",")).append(';')
+                csv.append(celula(l.pessoa().getNome())).append(';')
                         .append(l.parte().toPlainString().replace('.', ',')).append('\n');
             }
         }
         return csv.toString();
     }
 
+    /**
+     * Célula do CSV: sem ponto e vírgula, e com apóstrofo na frente de =, +, - ou @ para o Excel não tratar o nome
+     * como fórmula.
+     */
+    static String celula(String texto) {
+        String limpo = texto.replace(";", ",");
+        return limpo.matches("^[=+\\-@].*") ? "'" + limpo : limpo;
+    }
+
     private Set<Long> membros(Long responsavelId) {
         Set<Long> ids = new HashSet<>();
         ids.add(responsavelId);
-        pessoaService.dependentesDe(responsavelId).forEach(d -> ids.add(d.getId()));
+        // todos os dependentes, inclusive quem saiu: o que ainda têm guardado é parte da família
+        pessoas.findByResponsavelIdOrderByNomeAsc(responsavelId).forEach(d -> ids.add(d.getId()));
         return ids;
     }
 
