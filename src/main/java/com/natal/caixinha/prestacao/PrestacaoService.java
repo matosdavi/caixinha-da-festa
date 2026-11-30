@@ -178,6 +178,8 @@ public class PrestacaoService {
     /** Lança a parte da pessoa como DEVOLUCAO: "Sobra da festa" ou "Crédito para AAAA". */
     @Transactional
     public void lancar(Long pessoaId) {
+        // dois cliques ao mesmo tempo: o segundo espera o primeiro terminar e então vê que já foi lançado
+        pessoas.travar(pessoaId).orElseThrow(() -> new RegraException("Não há parte para lançar."));
         Visao v = visao();
         if (!v.disponivel() || !v.prazoPassou()) {
             throw new RegraException("Lance as partes depois do prazo da escolha ("

@@ -53,7 +53,7 @@
                                     th:text="${l.efetiva.name() == 'DEVOLVER'} ? 'Trocar para crédito' : 'Trocar para devolver'">Trocar</button>
                         </form>
                         <form method="post" th:if="${v.prazoPassou && l.parte.signum() > 0}"
-                              th:action="@{/painel/contas/{id}/lancar(id=${l.pessoa.id})}"
+                              th:action="@{/painel/contas/{id}/lancar(id=${l.pessoa.id})}" data-uma-vez
                               th:attr="data-confirmar='Lançar ' + ${@fmt.reais(l.parte)} + ' de ' + ${l.pessoa.nome} + '?'">
                             <button type="submit" class="botao-secundario pequeno">Lançar</button>
                         </form>

@@ -14,6 +14,11 @@ public interface PessoaRepository extends JpaRepository<Pessoa, Long> {
 
     List<Pessoa> findByResponsavelIdOrderByNomeAsc(Long responsavelId);
 
+    /** Trava a linha da pessoa até o fim da transação (SELECT … FOR UPDATE): pedidos simultâneos esperam a vez. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Pessoa p where p.id = :id")
+    java.util.Optional<Pessoa> travar(Long id);
+
     boolean existsByResponsavelId(Long responsavelId);
 
     /** Consulta direta na tabela, para o pacote pessoa não depender de lancamento. */

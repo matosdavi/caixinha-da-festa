@@ -75,3 +75,15 @@ document.addEventListener('change', (evento) => {
         evento.target.form.submit();
     }
 });
+
+// Formulários que só podem ser enviados uma vez (ex.: "Lançar" na prestação de contas): o segundo clique é ignorado.
+document.addEventListener('submit', (evento) => {
+    const form = evento.target;
+    if (!form.matches('[data-uma-vez]') || evento.defaultPrevented) return;
+    if (form.dataset.enviado) {
+        evento.preventDefault();
+        return;
+    }
+    form.dataset.enviado = 'sim';
+    setTimeout(() => form.querySelectorAll('button').forEach((b) => { b.disabled = true; }), 0);
+});
