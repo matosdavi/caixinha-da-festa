@@ -67,8 +67,10 @@
         <section class="cartao">
             <h2>Saldo final</h2>
             <p class="numero-grande" th:if="${v.saldo.signum() == 0}">✅ Contas fechadas: saldo R$ 0,00</p>
-            <p th:unless="${v.saldo.signum() == 0}"
+            <p th:if="${v.saldo.signum() > 0}"
                th:text="'Saldo: ' + ${@fmt.reais(v.saldo)}  + '. Lance as partes até chegar a R$ 0,00.'">Saldo</p>
+            <p class="aviso erro" th:if="${v.saldo.signum() < 0}"
+               th:text="'O saldo está negativo (' + ${@fmt.reais(v.saldo)} + '): há mais saídas lançadas do que entradas. Confira os lançamentos.'">Saldo negativo</p>
         </section>
     </th:block>
 </main>

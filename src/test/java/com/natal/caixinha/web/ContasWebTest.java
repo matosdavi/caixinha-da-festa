@@ -158,4 +158,17 @@ class ContasWebTest {
     void painelSemLoginVaiParaEntrar() throws Exception {
         mvc.perform(get("/painel/contas")).andExpect(redirectedUrl("/entrar"));
     }
+
+    @Test
+    @WithMockUser(roles = "ORGANIZADOR")
+    void saldoNegativoExplicaOQueConferir() throws Exception {
+        relogio.para(LocalDate.of(2027, 11, 30));
+        lancamentos.registrar(new DadosLancamento(TipoLancamento.GASTO, null, new BigDecimal("700"),
+                LocalDate.of(2027, 11, 30), "Bebidas", Categoria.BEBIDA, null));
+        relogio.para(LocalDate.of(2027, 12, 22));
+        mvc.perform(get("/painel/contas"))
+                .andExpect(content().string(containsString(
+                        "O saldo está negativo (− R$ 182,00): há mais saídas lançadas do que entradas. Confira os lançamentos.")))
+                .andExpect(content().string(not(containsString("Lance as partes até chegar"))));
+    }
 }
